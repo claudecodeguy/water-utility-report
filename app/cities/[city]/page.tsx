@@ -68,7 +68,7 @@ function buildFaqs(
   pfasUtilityCount: number,
 ): Array<{ question: string; answer: string }> {
   const safeAnswer = (openViolationCount > 0
-    ? `${city} has ${openViolationCount} health-based violation record(s) without a resolution date in this dataset. `
+    ? `${city} has ${openViolationCount} health-based violation record${openViolationCount === 1 ? "" : "s"} without a resolution date in this dataset. `
     : `No unresolved health-based violations appear in the available records for ${city}. `) +
     "Federal records can lag behind local notices. These records cannot establish whether your tap water is safe today. Check current advisories with your water utility or local health department.";
 
@@ -586,7 +586,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
               </section>
             )}
 
-            {contaminantNames.length === 0 && (
+            {openViolations.length === 0 && (
               <section>
                 <h2 className="font-display text-2xl text-foreground mb-2">Water Quality in {cityName}</h2>
                 <div className="rounded-xl border border-border p-5">
