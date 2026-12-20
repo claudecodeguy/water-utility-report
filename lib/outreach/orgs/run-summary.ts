@@ -1,7 +1,7 @@
 import { Resend } from "resend";
 import { prisma } from "@/lib/prisma";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+
 
 interface RunResult {
   sent: number;
@@ -12,6 +12,11 @@ interface RunResult {
 }
 
 export async function sendRunSummary(result: RunResult): Promise<void> {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) {
+    console.warn("[run-summary] Skipping summary because RESEND_API_KEY is not configured");
+    return;
+  }
   const to = process.env.OUTREACH_REPLY_TO ?? "mike@clicktrends.com";
   const from = process.env.OUTREACH_FROM_EMAIL ?? "mike@waterutilityreport.com";
 
@@ -71,7 +76,7 @@ export async function sendRunSummary(result: RunResult): Promise<void> {
   ].join("\n");
 
   try {
-    const { error } = await resend.emails.send({
+    const { error } = await new Resend(key).emails.send({
       from: `Water Utility Report <${from}>`,
       to,
       subject,
