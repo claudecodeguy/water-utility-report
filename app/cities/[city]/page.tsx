@@ -1,14 +1,13 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import {
-  ArrowLeft, Building2, Users, Droplets, AlertTriangle, CheckCircle2,
+  ArrowLeft, Building2, Users, Droplets, AlertTriangle,
 } from "lucide-react";
 import ExploreArea from "@/components/explore-area";
 import RelatedWaterQuestions, { type WaterQuestion } from "@/components/related-water-questions";
 import { prisma } from "@/lib/prisma";
 import { getStateCityIndex } from "@/lib/cached-queries";
 import { normalizeName } from "@/lib/normalize-name";
-import RiskMeter from "@/components/risk-meter";
 import FaqSection from "@/components/faq-section";
 import RelatedPages from "@/components/related-pages";
 import SourcesBlock from "@/components/sources-block";
@@ -49,28 +48,6 @@ function parseSlug(slug: string): { citySlug: string; stateAbbr: string } | null
   return { citySlug: match[1], stateAbbr: match[2].toUpperCase() };
 }
 
-// ─── Risk helpers ──────────────────────────────────────────────────────────────
-
-const RISK_ORDER = ["safe", "low", "moderate", "high", "critical"] as const;
-type RiskLevel = typeof RISK_ORDER[number];
-
-function worstRisk(levels: string[]): RiskLevel {
-  let worst = 0;
-  for (const l of levels) {
-    const idx = RISK_ORDER.indexOf(l as RiskLevel);
-    if (idx > worst) worst = idx;
-  }
-  return RISK_ORDER[worst];
-}
-
-const RISK_COLORS: Record<RiskLevel, string> = {
-  safe:     "text-wur-safe bg-wur-safe-bg border-wur-safe-border",
-  low:      "text-emerald-700 bg-emerald-50 border-emerald-200",
-  moderate: "text-wur-caution bg-wur-caution-bg border-wur-caution-border",
-  high:     "text-wur-warning bg-wur-warning-bg border-wur-warning-border",
-  critical: "text-wur-danger bg-wur-danger-bg border-wur-danger-border",
-};
-
 // ─── Contaminant names from violations ─────────────────────────────────────────
 
 const CODE_NAMES: Record<string, string> = {
@@ -85,28 +62,27 @@ const CODE_NAMES: Record<string, string> = {
 function buildFaqs(
   city: string,
   stateAbbr: string,
-  overallRisk: RiskLevel,
   openViolationCount: number,
   contaminantNames: string[],
   utilityCount: number,
   pfasUtilityCount: number,
 ): Array<{ question: string; answer: string }> {
-  const safeAnswer =
-    overallRisk === "safe" || overallRisk === "low"
-      ? `Based on EPA records, tap water in ${city} currently has no open health-based violations. The water meets federal safety standards. You can verify current status with your utility's Consumer Confidence Report.`
-      : `${city}'s water supply has ${openViolationCount} open health-based violation${openViolationCount !== 1 ? "s" : ""} recorded by the EPA. This means a contaminant has exceeded legal limits and has not yet been formally resolved in the federal database. Contact your utility directly for the latest status.`;
+  const safeAnswer = (openViolationCount > 0
+    ? `${city} has ${openViolationCount} health-based violation record(s) without a resolution date in this dataset. `
+    : `No unresolved health-based violations appear in the available records for ${city}. `) +
+    "Federal records can lag behind local notices. These records cannot establish whether your tap water is safe today. Check current advisories with your water utility or local health department.";
 
   const contaminantAnswer =
     contaminantNames.length > 0
-      ? `Health-based violations in ${city} have involved: ${contaminantNames.join(", ")}. These are federally regulated contaminants with established maximum contaminant levels (MCLs). Check each utility's report page for full details.`
-      : `No health-based contaminant violations are currently recorded for ${city}'s water providers. Monitoring data from Consumer Confidence Reports may show trace levels of regulated substances within legal limits.`;
+      ? `Available unresolved records for ${city} mention ${contaminantNames.join(", ")}. See utility reports for dates and test results.`
+      : `No contaminant names are available from unresolved health records here. Check the latest utility report for test results.`;
 
   const leadAnswer = contaminantNames.some(n => /lead/i.test(n))
-    ? `Yes — one or more utilities serving ${city} have open Lead violations. Lead can leach from older pipes and plumbing. A reverse osmosis or NSF-certified pitcher filter is effective at removing lead.`
-    : `No open lead violations are recorded for ${city}. However, if your home was built before 1986, consider testing your tap water directly as lead can leach from household plumbing regardless of utility compliance.`;
+    ? `Lead appears in the available records for ${city}. Check your utility for testing information.`
+    : `These records cannot establish lead levels at an individual tap. Ask your utility about testing.`;
 
   const pfasAnswer = pfasUtilityCount > 0
-    ? `${pfasUtilityCount} of the water system${pfasUtilityCount !== 1 ? "s" : ""} serving ${city} has PFAS monitoring records in the EPA UCMR 5 dataset (2023–2025). UCMR 5 results reflect detections above the minimum reporting level — this is monitoring data, not a compliance violation or health determination. View individual utility pages for full PFAS records and source links.`
+    ? `We have EPA UCMR 5 monitoring records for ${pfasUtilityCount} local water system(s) from 2023–2025. Record counts alone do not establish detections or compliance.`
     : `No PFAS records have been located for water systems serving ${city} in the current EPA UCMR 5 dataset. This does not confirm absence of PFAS — utilities below the monitoring threshold may not have been required to test.`;
 
   return [
@@ -142,7 +118,7 @@ export async function generateMetadata({ params }: { params: Promise<{ city: str
   const cityName = parseCityNames(match.city_served!).find(n => slugifyCity(n) === parsed.citySlug) ?? match.city_served!;
   const stateName = match.state.name;
 
-  const title = `${cityName}, ${parsed.stateAbbr} Water Quality: Utilities, PFAS & Violations (2025)`;
+  const title = `${cityName}, ${parsed.stateAbbr} Water Quality: Utilities, PFAS & Violations`;
   const description = `Check drinking water quality in ${cityName}, ${stateName}: utilities serving the area, PFAS records, violations, contaminants, and official report links.`;
   const url = `https://waterutilityreport.com/cities/${slugParam}`;
   return {
@@ -261,9 +237,6 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
     utilities[0].city_served!;
   const stateInfo = utilities[0].state;
 
-  // Overall risk
-  const overallRisk = worstRisk(utilities.map(u => u.risk_level));
-
   // Open health violations across all utilities
   const openViolations = utilities.flatMap(u =>
     u.violations.filter(v => !v.resolution_date)
@@ -310,7 +283,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
   const cityWaterQuestions: WaterQuestion[] = [
     {
       question: `Is ${cityName} tap water safe to drink?`,
-      href: openViolations.length > 0 ? "#violations" : `#`,
+      href: openViolations.length > 0 ? "#violations" : "#compliance",
       description: openViolations.length > 0
         ? `${openViolations.length} open health-based violation${openViolations.length !== 1 ? "s" : ""} recorded across ${cityName} utilities`
         : `No open health-based violations recorded for ${cityName} water providers`,
@@ -361,7 +334,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
   ];
 
   // FAQs
-  const faqs = buildFaqs(cityName, stateAbbr, overallRisk, openViolations.length, contaminantNames, utilities.length, utilitiesWithPfas.length);
+  const faqs = buildFaqs(cityName, stateAbbr, openViolations.length, contaminantNames, utilities.length, utilitiesWithPfas.length);
 
   // JSON-LD — FAQPage schema for AEO
   const faqJsonLd = {
@@ -433,10 +406,6 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
     { label: "EPA ECHO — Facility Reports", url: `https://echo.epa.gov/` },
   ];
 
-  const riskSummary =
-    overallRisk === "safe" || overallRisk === "low"
-      ? `No open health-based violations are recorded for ${cityName}'s water providers. Water meets current federal standards.`
-      : `${openViolations.length} open health-based violation${openViolations.length !== 1 ? "s" : ""} recorded across ${cityName}'s water providers${contaminantNames.length > 0 ? ` involving ${contaminantNames.join(", ")}` : ""}.`;
 
   return (
     <div className="min-h-screen bg-background">
@@ -483,45 +452,17 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
             <PageIntroBox
               summary={`Drinking water quality data for ${cityName}, ${stateAbbr} based on official EPA compliance records. This page covers all ${utilities.length} EPA-tracked water system${utilities.length !== 1 ? "s" : ""} serving ${cityName}.`}
               dataItems={[
-                { label: "Violation & compliance history", available: true },
+                { label: "Health-based violation history", available: cityViolations.length > 0 },
                 { label: "PFAS monitoring records", available: utilitiesWithPfas.length > 0 },
-                { label: "Active contaminant violations", available: contaminantNames.length > 0 },
+                { label: "Health records without a resolution date", available: openViolations.length > 0 },
               ]}
             />
 
-            {/* Direct answer box */}
-            <section className={`rounded-xl border p-6 ${
-              overallRisk === "safe" || overallRisk === "low"
-                ? "border-wur-safe-border bg-wur-safe-bg"
-                : "border-wur-warning/30 bg-wur-warning/5"
-            }`}>
-              <div className="flex items-start gap-3">
-                {overallRisk === "safe" || overallRisk === "low" ? (
-                  <CheckCircle2 className="w-5 h-5 text-wur-safe shrink-0 mt-0.5" />
-                ) : (
-                  <AlertTriangle className="w-5 h-5 text-wur-warning shrink-0 mt-0.5" />
-                )}
-                <div>
-                  <p className="text-sm font-semibold text-foreground mb-1">
-                    {overallRisk === "safe" || overallRisk === "low"
-                      ? "No current health violations on record"
-                      : `${openViolations.length} open health violation${openViolations.length !== 1 ? "s" : ""} on record`}
-                  </p>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{riskSummary}</p>
-                </div>
-              </div>
+            <section className="rounded-xl border border-border bg-card p-6" id="compliance">
+              <h2 className="font-semibold mb-2">What the records show</h2>
+              <p className="text-sm leading-relaxed">{faqs[0].answer}</p>
+              <p className="text-sm mt-2">Confirm which system serves your address. A city may have multiple suppliers.</p>
             </section>
-
-            {/* Risk meter */}
-            <section className="rounded-xl border border-border bg-card p-6">
-              <h2 className="font-semibold text-foreground mb-5">Overall Water Quality — {cityName}</h2>
-              <RiskMeter level={overallRisk} />
-              <p className="text-xs text-muted-foreground mt-3 leading-relaxed">
-                Overall rating reflects the worst risk level among all utilities serving {cityName}.
-                Individual utility pages have full violation details.
-              </p>
-            </section>
-
             {/* Utilities */}
             <section>
               <h2 className="font-display text-2xl text-foreground mb-2">
@@ -533,7 +474,6 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
               </p>
               <div className="space-y-3">
                 {utilities.map((u) => {
-                  const uRisk = u.risk_level as RiskLevel;
                   const uOpenViolations = u.violations.filter(v => !v.resolution_date).length;
                   const hasRecordsPage = u.violations.length > 0 || pfasPwsidSet.has(u.pwsid);
                   return (
@@ -548,9 +488,6 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
                             <h3 className="font-semibold text-foreground group-hover:text-wur-teal transition-colors">
                               {normalizeName(u.name)}
                             </h3>
-                            <span className={`text-xs px-2 py-0.5 rounded-full border font-medium shrink-0 capitalize ${RISK_COLORS[uRisk]}`}>
-                              {uRisk}
-                            </span>
                           </div>
                           <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
                             <span className="font-mono">{u.pwsid}</span>
@@ -591,10 +528,10 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
             {openViolations.length > 0 && (
               <section id="violations">
                 <h2 className="font-display text-2xl text-foreground mb-2">
-                  Active Drinking Water Violations in {cityName}
+                  Health-based records without a resolution date in {cityName}
                 </h2>
                 <p className="text-sm text-muted-foreground mb-5">
-                  The following health-based violations remain open in the EPA SDWIS federal database — the contaminant exceeded its legal limit and has not yet been formally resolved.
+                  These records may include treatment requirements as well as contaminant limits. A missing resolution date does not establish a current exceedance.
                 </p>
                 <div className="rounded-lg border border-border overflow-hidden mb-3">
                   <table className="w-full text-sm">
@@ -644,7 +581,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
                   </table>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Source: EPA SDWIS. Open violations indicate the utility has not yet formally resolved the finding in the federal database. Contact your utility for current status.
+                  Source: EPA SDWIS. Check with the utility for current status.
                 </p>
               </section>
             )}
@@ -652,13 +589,10 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
             {contaminantNames.length === 0 && (
               <section>
                 <h2 className="font-display text-2xl text-foreground mb-2">Water Quality in {cityName}</h2>
-                <div className="flex items-start gap-3 p-5 rounded-xl border border-wur-safe-border bg-wur-safe-bg">
-                  <CheckCircle2 className="w-4 h-4 text-wur-safe shrink-0 mt-0.5" />
+                <div className="rounded-xl border border-border p-5">
                   <div>
-                    <p className="text-sm font-semibold text-foreground mb-1">No active contaminant violations</p>
-                    <p className="text-sm text-muted-foreground leading-relaxed">
-                      No health-based contaminant violations are currently recorded for {cityName}'s water providers.
-                      Review each utility's Consumer Confidence Report for full test results.
+                    <p className="font-semibold">No unresolved health-based violations in available records</p>
+                    <p className="text-sm">Check the latest utility report and local advisories.
                     </p>
                   </div>
                 </div>
@@ -724,7 +658,6 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
                     { label: "State", value: stateInfo.name },
                     { label: "Utilities", value: String(utilities.length), mono: true },
                     { label: "Population Served", value: totalPop.toLocaleString(), mono: true },
-                    { label: "Overall Risk", value: overallRisk, color: `capitalize font-semibold ${RISK_COLORS[overallRisk].split(" ")[0]}` },
                     { label: "Open Health Violations", value: String(openViolations.length), mono: true, color: openViolations.length > 0 ? "text-wur-danger font-semibold" : "text-wur-safe font-semibold" },
                   ].map(({ label, value, mono, color }) => (
                     <div key={label} className="flex items-start justify-between">
