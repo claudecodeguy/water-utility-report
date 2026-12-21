@@ -444,9 +444,7 @@ export default async function StatePfasPage({
                   </div>
                   <p className="mt-3 text-xs text-muted-foreground leading-relaxed">
                     Source: EPA UCMR 5 occurrence data. Detection levels reflect a single sample
-                    at a specific point in the system on the date shown. The EPA&apos;s Maximum
-                    Contaminant Level for PFOA and PFOS is 4 ng/L (finalized April 2024,
-                    compliance required by 2029).{" "}
+                    at a specific point in the system on the date shown. The comparison uses the April 2024 PFOA and PFOS benchmark of 4 ng/L. A single sample cannot establish a compliance violation.{" "}
                     <a
                       href="https://www.epa.gov/dwucmr/occurrence-data-unregulated-contaminant-monitoring-rule#5"
                       target="_blank"
