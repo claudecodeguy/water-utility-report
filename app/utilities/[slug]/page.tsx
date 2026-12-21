@@ -770,7 +770,7 @@ export default async function UtilityPage({ params }: { params: Promise<{ slug: 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2">
                 {[
                   {
-                    label: "Open Health Violations",
+                    label: "Health records without a resolution date",
                     value: openViolations === 0 ? "None in available records" : `${openViolations} without a resolution date`,
                     color: openViolations > 0 ? "text-wur-warning" : "text-wur-safe",
                   },
@@ -1287,7 +1287,7 @@ export default async function UtilityPage({ params }: { params: Promise<{ slug: 
             <RelatedPages pages={relatedPages} title="Related Pages" />
             <SourcesBlock
               sources={sources}
-              lastUpdated={utility.last_verification_date?.toISOString().split("T")[0] ?? utility.ingestion_date?.toISOString().split("T")[0] ?? "2025"}
+              lastUpdated={utility.last_verification_date?.toISOString().split("T")[0] ?? utility.ingestion_date?.toISOString().split("T")[0]}
             />
           </div>
 
@@ -1313,7 +1313,7 @@ export default async function UtilityPage({ params }: { params: Promise<{ slug: 
                     { label: "PWSID", value: utility.pwsid, mono: true },
                     { label: "State", value: utility.state.name, mono: false },
                     { label: "Population Served", value: utility.population_served.toLocaleString(), mono: true },
-                    { label: "Open Health Violations", value: String(openViolations), mono: true, color: openViolations > 0 ? "text-wur-danger" : "text-wur-safe" },
+                    { label: "Health records without a resolution date", value: String(openViolations), mono: true, color: openViolations > 0 ? "text-wur-danger" : "text-wur-safe" },
                   ].map(({ label, value, mono, color }) => (
                     <div key={label} className="flex items-start justify-between">
                       <span className="text-xs text-muted-foreground">{label}</span>
