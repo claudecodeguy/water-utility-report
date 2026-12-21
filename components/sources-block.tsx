@@ -1,5 +1,5 @@
 import React from "react";
-import { ExternalLink, Shield, Calendar, RefreshCw } from "lucide-react";
+import { ExternalLink, Shield, Calendar } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface Source {
@@ -10,7 +10,7 @@ interface Source {
 
 interface SourcesBlockProps {
   sources: Source[];
-  lastUpdated: string;
+  lastUpdated?: string;
   confidence?: "high" | "medium" | "low";
   className?: string;
 }
@@ -21,8 +21,8 @@ const confidenceConfig = {
   low: { label: "Low Confidence — Verify Independently", color: "text-wur-warning", dot: "bg-wur-warning" },
 };
 
-export default function SourcesBlock({ sources, lastUpdated, confidence = "high", className }: SourcesBlockProps) {
-  const conf = confidenceConfig[confidence];
+export default function SourcesBlock({ sources, lastUpdated, confidence, className }: SourcesBlockProps) {
+  const conf = confidence ? confidenceConfig[confidence] : undefined;
 
   return (
     <section className={cn("mt-12 rounded-lg border border-border bg-muted/30 p-5", className)}>
@@ -62,17 +62,13 @@ export default function SourcesBlock({ sources, lastUpdated, confidence = "high"
         <div className="flex items-center gap-1.5">
           <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
           <span className="text-xs text-muted-foreground">
-            Last updated: <span className="font-mono font-medium text-foreground">{lastUpdated}</span>
+            {lastUpdated ? "Record update date: " : "Record update date unavailable"}<span className="font-mono font-medium text-foreground">{lastUpdated}</span>
           </span>
         </div>
-        <div className="flex items-center gap-1.5">
+        {conf && <div className="flex items-center gap-1.5">
           <span className={cn("w-1.5 h-1.5 rounded-full", conf.dot)} />
           <span className={cn("text-xs font-medium", conf.color)}>{conf.label}</span>
-        </div>
-        <div className="flex items-center gap-1.5 ml-auto">
-          <RefreshCw className="w-3 h-3 text-muted-foreground" />
-          <span className="text-xs text-muted-foreground">Annual refresh cycle</span>
-        </div>
+        </div>}
       </div>
     </section>
   );
