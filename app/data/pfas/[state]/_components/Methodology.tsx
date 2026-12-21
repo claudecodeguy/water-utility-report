@@ -12,8 +12,7 @@ export default function Methodology() {
           <p>
             All records on this page are drawn from the EPA&apos;s Fifth Unregulated Contaminant
             Monitoring Rule (UCMR 5) occurrence dataset, published by the U.S. Environmental
-            Protection Agency. UCMR 5 required large public water systems (serving more than 3,300
-            people) to sample for 29 PFAS compounds between 2023 and 2025.{" "}
+            Protection Agency. Participating water systems monitored for 29 PFAS compounds during the 2023–2025 cycle.{" "}
             <a
               href="https://www.epa.gov/dwucmr/occurrence-data-unregulated-contaminant-monitoring-rule#5"
               target="_blank"
@@ -30,8 +29,7 @@ export default function Methodology() {
           <p className="font-semibold text-foreground mb-1">Sampling methodology</p>
           <p>
             Samples were collected at entry points to the distribution system (EPTDS) as required by
-            UCMR 5 regulations. Each utility collected at least four quarterly samples during the
-            monitoring period. Results represent concentrations at the specified sample point on the
+            UCMR 5 regulations. Sampling schedules varied by water source. Results represent concentrations at the specified sample point on the
             sample date — not a continuous measure of system-wide levels.
           </p>
         </div>
@@ -52,9 +50,7 @@ export default function Methodology() {
           <p>
             A result is counted as a detection when the EPA reports it as{" "}
             &quot;Detected above MRL&quot; — meaning the analyte was measured at or above the
-            minimum reporting limit (MRL) for that analyte. Non-detect results (below MRL) are
-            included in total record counts but not in detection counts. Detection is a monitoring
-            outcome, not a compliance determination.
+            minimum reporting limit (MRL) for that analyte. The EPA coverage summary includes results below the MRL. The detailed utility table covers the records available on this site. A result below the reporting limit does not establish that the compound was absent.
           </p>
         </div>
 
@@ -74,9 +70,7 @@ export default function Methodology() {
         <div>
           <p className="font-semibold text-foreground mb-1">Update cadence</p>
           <p>
-            Pages are regenerated every 24 hours via Next.js ISR. The underlying dataset is
-            updated when EPA publishes new UCMR 5 occurrence data. The source retrieval date shown
-            on each record reflects the date the EPA file was last downloaded to our system.
+            The federal summary identifies the date its source file was checked. Individual sample dates describe when water was collected. Refer to the utility’s latest report and local notices for current conditions.
           </p>
         </div>
 

@@ -1,0 +1,398 @@
+{
+  "10": {
+    "systems": 10,
+    "systemsWithNumericResults": 0,
+    "results": 1450,
+    "belowReportingLimit": 1450
+  },
+  "01": {
+    "systems": 2,
+    "systemsWithNumericResults": 1,
+    "results": 232,
+    "belowReportingLimit": 213
+  },
+  "02": {
+    "systems": 2,
+    "systemsWithNumericResults": 0,
+    "results": 290,
+    "belowReportingLimit": 290
+  },
+  "04": {
+    "systems": 2,
+    "systemsWithNumericResults": 0,
+    "results": 232,
+    "belowReportingLimit": 232
+  },
+  "05": {
+    "systems": 13,
+    "systemsWithNumericResults": 1,
+    "results": 986,
+    "belowReportingLimit": 984
+  },
+  "06": {
+    "systems": 18,
+    "systemsWithNumericResults": 2,
+    "results": 1856,
+    "belowReportingLimit": 1853
+  },
+  "07": {
+    "systems": 1,
+    "systemsWithNumericResults": 0,
+    "results": 58,
+    "belowReportingLimit": 58
+  },
+  "08": {
+    "systems": 13,
+    "systemsWithNumericResults": 1,
+    "results": 1425,
+    "belowReportingLimit": 1424
+  },
+  "09": {
+    "systems": 41,
+    "systemsWithNumericResults": 8,
+    "results": 4669,
+    "belowReportingLimit": 4626
+  },
+  "AK": {
+    "systems": 30,
+    "systemsWithNumericResults": 9,
+    "results": 4578,
+    "belowReportingLimit": 4528
+  },
+  "AL": {
+    "systems": 307,
+    "systemsWithNumericResults": 117,
+    "results": 61201,
+    "belowReportingLimit": 59499
+  },
+  "AR": {
+    "systems": 172,
+    "systemsWithNumericResults": 10,
+    "results": 20739,
+    "belowReportingLimit": 20715
+  },
+  "AS": {
+    "systems": 1,
+    "systemsWithNumericResults": 1,
+    "results": 2407,
+    "belowReportingLimit": 2405
+  },
+  "AZ": {
+    "systems": 152,
+    "systemsWithNumericResults": 57,
+    "results": 48189,
+    "belowReportingLimit": 47342
+  },
+  "CA": {
+    "systems": 707,
+    "systemsWithNumericResults": 239,
+    "results": 230654,
+    "belowReportingLimit": 227420
+  },
+  "CO": {
+    "systems": 165,
+    "systemsWithNumericResults": 39,
+    "results": 29443,
+    "belowReportingLimit": 29003
+  },
+  "CT": {
+    "systems": 63,
+    "systemsWithNumericResults": 40,
+    "results": 13771,
+    "belowReportingLimit": 13301
+  },
+  "DC": {
+    "systems": 3,
+    "systemsWithNumericResults": 3,
+    "results": 812,
+    "belowReportingLimit": 792
+  },
+  "DE": {
+    "systems": 36,
+    "systemsWithNumericResults": 17,
+    "results": 7805,
+    "belowReportingLimit": 7491
+  },
+  "FL": {
+    "systems": 409,
+    "systemsWithNumericResults": 195,
+    "results": 61017,
+    "belowReportingLimit": 58379
+  },
+  "GA": {
+    "systems": 256,
+    "systemsWithNumericResults": 81,
+    "results": 47828,
+    "belowReportingLimit": 46702
+  },
+  "GU": {
+    "systems": 5,
+    "systemsWithNumericResults": 3,
+    "results": 4495,
+    "belowReportingLimit": 4158
+  },
+  "HI": {
+    "systems": 45,
+    "systemsWithNumericResults": 2,
+    "results": 11401,
+    "belowReportingLimit": 11399
+  },
+  "IA": {
+    "systems": 152,
+    "systemsWithNumericResults": 32,
+    "results": 17215,
+    "belowReportingLimit": 17044
+  },
+  "ID": {
+    "systems": 61,
+    "systemsWithNumericResults": 9,
+    "results": 18878,
+    "belowReportingLimit": 18815
+  },
+  "IL": {
+    "systems": 487,
+    "systemsWithNumericResults": 128,
+    "results": 63311,
+    "belowReportingLimit": 62653
+  },
+  "IN": {
+    "systems": 230,
+    "systemsWithNumericResults": 55,
+    "results": 25060,
+    "belowReportingLimit": 24806
+  },
+  "KS": {
+    "systems": 103,
+    "systemsWithNumericResults": 35,
+    "results": 16182,
+    "belowReportingLimit": 16017
+  },
+  "KY": {
+    "systems": 231,
+    "systemsWithNumericResults": 87,
+    "results": 35355,
+    "belowReportingLimit": 35040
+  },
+  "LA": {
+    "systems": 268,
+    "systemsWithNumericResults": 48,
+    "results": 40020,
+    "belowReportingLimit": 39869
+  },
+  "MA": {
+    "systems": 263,
+    "systemsWithNumericResults": 144,
+    "results": 47131,
+    "belowReportingLimit": 45732
+  },
+  "MD": {
+    "systems": 83,
+    "systemsWithNumericResults": 30,
+    "results": 16385,
+    "belowReportingLimit": 15849
+  },
+  "ME": {
+    "systems": 41,
+    "systemsWithNumericResults": 10,
+    "results": 5456,
+    "belowReportingLimit": 5391
+  },
+  "MI": {
+    "systems": 319,
+    "systemsWithNumericResults": 44,
+    "results": 41499,
+    "belowReportingLimit": 41365
+  },
+  "MN": {
+    "systems": 196,
+    "systemsWithNumericResults": 88,
+    "results": 29302,
+    "belowReportingLimit": 28606
+  },
+  "MO": {
+    "systems": 232,
+    "systemsWithNumericResults": 73,
+    "results": 46229,
+    "belowReportingLimit": 46001
+  },
+  "MP": {
+    "systems": 2,
+    "systemsWithNumericResults": 1,
+    "results": 812,
+    "belowReportingLimit": 778
+  },
+  "MS": {
+    "systems": 239,
+    "systemsWithNumericResults": 9,
+    "results": 46862,
+    "belowReportingLimit": 46782
+  },
+  "MT": {
+    "systems": 45,
+    "systemsWithNumericResults": 5,
+    "results": 7817,
+    "belowReportingLimit": 7807
+  },
+  "NC": {
+    "systems": 291,
+    "systemsWithNumericResults": 146,
+    "results": 66309,
+    "belowReportingLimit": 63509
+  },
+  "ND": {
+    "systems": 38,
+    "systemsWithNumericResults": 7,
+    "results": 3455,
+    "belowReportingLimit": 3445
+  },
+  "NE": {
+    "systems": 53,
+    "systemsWithNumericResults": 7,
+    "results": 12093,
+    "belowReportingLimit": 12072
+  },
+  "NH": {
+    "systems": 51,
+    "systemsWithNumericResults": 18,
+    "results": 8153,
+    "belowReportingLimit": 8005
+  },
+  "NJ": {
+    "systems": 265,
+    "systemsWithNumericResults": 174,
+    "results": 55400,
+    "belowReportingLimit": 52431
+  },
+  "NM": {
+    "systems": 73,
+    "systemsWithNumericResults": 11,
+    "results": 15524,
+    "belowReportingLimit": 15468
+  },
+  "NN": {
+    "systems": 13,
+    "systemsWithNumericResults": 2,
+    "results": 2320,
+    "belowReportingLimit": 2315
+  },
+  "NV": {
+    "systems": 59,
+    "systemsWithNumericResults": 10,
+    "results": 18357,
+    "belowReportingLimit": 18247
+  },
+  "NY": {
+    "systems": 334,
+    "systemsWithNumericResults": 100,
+    "results": 70064,
+    "belowReportingLimit": 69253
+  },
+  "OH": {
+    "systems": 347,
+    "systemsWithNumericResults": 142,
+    "results": 33946,
+    "belowReportingLimit": 33252
+  },
+  "OK": {
+    "systems": 166,
+    "systemsWithNumericResults": 68,
+    "results": 31236,
+    "belowReportingLimit": 30931
+  },
+  "OR": {
+    "systems": 127,
+    "systemsWithNumericResults": 18,
+    "results": 21261,
+    "belowReportingLimit": 21169
+  },
+  "PA": {
+    "systems": 390,
+    "systemsWithNumericResults": 176,
+    "results": 75118,
+    "belowReportingLimit": 71747
+  },
+  "PR": {
+    "systems": 99,
+    "systemsWithNumericResults": 39,
+    "results": 21045,
+    "belowReportingLimit": 20720
+  },
+  "RI": {
+    "systems": 29,
+    "systemsWithNumericResults": 15,
+    "results": 4843,
+    "belowReportingLimit": 4648
+  },
+  "SC": {
+    "systems": 165,
+    "systemsWithNumericResults": 91,
+    "results": 30532,
+    "belowReportingLimit": 29148
+  },
+  "SD": {
+    "systems": 49,
+    "systemsWithNumericResults": 7,
+    "results": 6326,
+    "belowReportingLimit": 6308
+  },
+  "TN": {
+    "systems": 277,
+    "systemsWithNumericResults": 87,
+    "results": 40038,
+    "belowReportingLimit": 39439
+  },
+  "TX": {
+    "systems": 1154,
+    "systemsWithNumericResults": 622,
+    "results": 217942,
+    "belowReportingLimit": 211335
+  },
+  "UT": {
+    "systems": 129,
+    "systemsWithNumericResults": 16,
+    "results": 32173,
+    "belowReportingLimit": 32066
+  },
+  "VA": {
+    "systems": 171,
+    "systemsWithNumericResults": 54,
+    "results": 28920,
+    "belowReportingLimit": 28421
+  },
+  "VI": {
+    "systems": 3,
+    "systemsWithNumericResults": 1,
+    "results": 290,
+    "belowReportingLimit": 283
+  },
+  "VT": {
+    "systems": 38,
+    "systemsWithNumericResults": 3,
+    "results": 4404,
+    "belowReportingLimit": 4401
+  },
+  "WA": {
+    "systems": 248,
+    "systemsWithNumericResults": 68,
+    "results": 57140,
+    "belowReportingLimit": 56608
+  },
+  "WI": {
+    "systems": 202,
+    "systemsWithNumericResults": 52,
+    "results": 37990,
+    "belowReportingLimit": 37540
+  },
+  "WV": {
+    "systems": 103,
+    "systemsWithNumericResults": 34,
+    "results": 12151,
+    "belowReportingLimit": 11951
+  },
+  "WY": {
+    "systems": 33,
+    "systemsWithNumericResults": 3,
+    "results": 5220,
+    "belowReportingLimit": 5209
+  }
+}
