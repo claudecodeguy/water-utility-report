@@ -1,3 +1,4 @@
+import ZipOutcome from "@/components/zip-outcome";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AlertTriangle, ArrowRight, Building2, FlaskConical, CheckCircle2, MapPin } from "lucide-react";
@@ -146,7 +147,7 @@ async function SearchPageContent({
 
   // Auto-redirect when there's exactly one confident city match
   if (isCityMatch && zipUtilities.length === 1) {
-    redirect(`/utilities/${zipUtilities[0].slug}`);
+    redirect(`/utilities/${zipUtilities[0].slug}?via=zip-match`);
   }
 
   // City page slug for linking
@@ -161,6 +162,9 @@ async function SearchPageContent({
 
   return (
     <div className="min-h-screen bg-background">
+      {isValidZip && !hasResults && (
+        <ZipOutcome key={trimmedZip} outcome={!zipCity ? "unknown_zip" : cityNotCovered ? "uncovered" : "unmatched"} />
+      )}
       {/* Header */}
       <div className="bg-wur-ink text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
