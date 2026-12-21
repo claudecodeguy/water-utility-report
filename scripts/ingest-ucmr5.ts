@@ -14,7 +14,7 @@
  *
  * Detection logic:
  *   AnalyticalResultsSign = "<"  → "Not Detected above MRL"
- *   AnalyticalResultsSign = ""   → "Detected above MRL"
+ *   AnalyticalResultsSign = "=" with a numeric result → reported result
  *
  * Notes:
  *   - "lithium" rows are skipped (not PFAS)
@@ -235,9 +235,17 @@ async function main() {
     const analyteId = analyteMap.get(lookupKey) ?? null;
 
     // Build detection flag
-    const isNonDetect = sign === "<" || sign.toLowerCase() === "nd";
+    const isNonDetect = sign === "<";
+    // Validated against the final EPA UCMR5_All.txt. Never impute a measurement from the MRL.
+    const numeric = (value: string) => /^\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(value) && Number.isFinite(Number(value));
+    if (!numeric(mrl) || Number(mrl) <= 0 || unit !== "µg/L" ||
+        (isNonDetect ? resultVal !== "" : sign !== "=" || !numeric(resultVal) || Number(resultVal) < Number(mrl))) {
+      failed++;
+      if (errors.length < 10) errors.push(`Row ${processed}: inconsistent sign, result, limit or units for ${pwsid}`);
+      continue;
+    }
     const detectionFlag = isNonDetect ? "Not Detected above MRL" : "Detected above MRL";
-    const rawResultValue = isNonDetect ? (mrl || "ND") : (resultVal || mrl || "ND");
+    const rawResultValue = isNonDetect ? mrl : resultVal;
 
     const sampleDate = parseDate(collectionDate);
 
@@ -249,9 +257,10 @@ async function main() {
     if (!unit) validationErrors.push("missing_unit");
     const isValid = validationErrors.length === 0;
 
-    if (!isValid) {
+    if (!isValid || !sampleDate) {
       failed++;
       if (errors.length < 10) errors.push(`Row ${processed}: [${validationErrors.join(",")}] PWSID=${pwsid} analyte=${contaminantRaw}`);
+      continue;
     }
 
     if (dryRun) {
@@ -276,7 +285,7 @@ async function main() {
         raw_unit: unit,
         raw_detection_flag: detectionFlag,
         raw_reporting_limit: mrl || null,
-        sample_date: sampleDate ?? new Date("2023-01-01"),
+        sample_date: sampleDate,
         sample_point: samplePoint,
         source_dataset: SOURCE_DATASET,
         source_version: SOURCE_VERSION,
@@ -316,6 +325,7 @@ async function main() {
   }
 
   console.log(`\n${dryRun ? "Dry run complete." : `✓ Done — ${inserted.toLocaleString()} records written, ${failed} failed.`}`);
+  if (failed > 0) process.exitCode = 1;
   await prisma.$disconnect();
 }
 

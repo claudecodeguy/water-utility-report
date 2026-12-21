@@ -11,7 +11,6 @@ import { normalizeName } from "@/lib/normalize-name";
 import treatmentMethods from "@/lib/content/treatments";
 import contaminantContent from "@/lib/content/contaminants";
 import { LEAD_STATE_SLUGS, NITRATE_STATE_SLUGS } from "@/lib/content/contaminant-state-data";
-import RiskMeter from "@/components/risk-meter";
 import RelatedPages from "@/components/related-pages";
 import SourcesBlock from "@/components/sources-block";
 import DataLimitationsNote from "@/components/data-limitations-note";
@@ -189,28 +188,18 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-const riskTextColors: Record<string, string> = {
-  safe: "text-wur-safe",
-  low: "text-emerald-600",
-  moderate: "text-wur-caution",
-  high: "text-wur-warning",
-  critical: "text-wur-danger",
-};
-
 export default async function UtilityPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const canary = CANARY_OVERRIDES[slug];
 
-  const utility = await prisma.utility.findUnique({
+  const report = await prisma.utility.findUnique({
     where: { slug },
     include: {
       state: { select: { name: true, slug: true, abbreviation: true } },
       violations: {
-        // Open violations first, then most recent date within each group
-        orderBy: [
-          { resolution_date: { sort: "asc", nulls: "first" } },
-          { violation_date: "desc" },
-        ],
+        // Limit only resolved history. Fetch all unresolved records separately.
+        where: { resolution_date: { not: null } },
+        orderBy: { violation_date: "desc" },
         take: 25,
       },
       _count: { select: { violations: true } },
@@ -221,8 +210,12 @@ export default async function UtilityPage({ params }: { params: Promise<{ slug: 
     },
   });
 
-  if (!utility) notFound();
-  if (utility.publish_status !== "published") notFound();
+  if (!report || report.publish_status !== "published") notFound();
+  const unresolved = await prisma.violation.findMany({
+    where: { utility_id: report.id, resolution_date: null },
+    orderBy: { violation_date: "desc" },
+  });
+  const utility = { ...report, violations: [...unresolved, ...report.violations] };
 
   const contaminantNamesForSimilar = utility.violations
     .filter(v => v.is_health_based && !!v.contaminant_name)
@@ -280,9 +273,11 @@ export default async function UtilityPage({ params }: { params: Promise<{ slug: 
 
   const displayName = normalizeName(utility.name);
 
-  const openViolations = utility.violations.filter(
-    (v) => !v.resolution_date && v.is_health_based
-  ).length;
+  const openViolations = unresolved.filter(v => v.is_health_based).length;
+  const recordSummary = (openViolations
+    ? `Available records for ${displayName} show ${openViolations} health-based violation(s) without a resolution date. `
+    : `No unresolved health-based violations appear in the available records for ${displayName}. `) +
+    "Federal records can lag behind local notices. These records cannot establish whether your tap water is safe today. Check current advisories with your water utility or local health department.";
 
   // Group violations for display
   const namedOrHealthViolations = utility.violations.filter(
@@ -292,37 +287,14 @@ export default async function UtilityPage({ params }: { params: Promise<{ slug: 
     (v) => !v.is_health_based && !v.contaminant_name
   ).length;
 
-  // Historical note: all visible health violations are resolved but risk rating is still elevated
-  const healthViolations = utility.violations.filter((v) => v.is_health_based);
-  const allHealthResolved =
-    healthViolations.length > 0 &&
-    healthViolations.every((v) => v.resolution_date != null);
-  const showHistoricalNote = allHealthResolved && ["high", "critical"].includes(utility.risk_level);
-
-  // Build plain-language risk summary from open health violations
-  const openHealthViolations = utility.violations.filter(
-    (v) => v.is_health_based && !v.resolution_date
-  );
-  // Collect unique open contaminant names (using code lookup as fallback)
-  const openContaminantNames = Array.from(
-    new Set(
-      openHealthViolations
-        .map((v) => {
-          if (v.contaminant_name) return v.contaminant_name;
-          if (v.contaminant_code) return CONTAMINANT_CODE_NAMES[v.contaminant_code] ?? null;
-          return null;
-        })
-        .filter((n): n is string => n !== null)
-    )
-  );
-
+  const healthViolations = utility.violations.filter(v => v.is_health_based);
+  const openHealthViolations = unresolved.filter(v => v.is_health_based);
   // Derive treatment recommendations — health-based violations only
   // Admin/monitoring failures do NOT indicate a contaminant was detected
   const recommendedTreatmentSlugs = new Set<string>();
   const detectedContaminantSlugs = new Set<string>();
 
-  for (const v of utility.violations) {
-    if (!v.is_health_based) continue; // Skip monitoring/reporting failures — not actual detections
+  for (const v of openHealthViolations) {
     const name = v.contaminant_name?.toLowerCase()
       ?? (v.contaminant_code ? CONTAMINANT_CODE_NAMES[v.contaminant_code]?.toLowerCase() : null);
     if (!name) continue;
@@ -333,16 +305,6 @@ export default async function UtilityPage({ params }: { params: Promise<{ slug: 
     }
     const direct = DIRECT_TO_TREATMENTS[name];
     if (direct) direct.forEach((t) => recommendedTreatmentSlugs.add(t));
-  }
-
-  // Fallback by risk level if no specific contaminant matches
-  if (recommendedTreatmentSlugs.size === 0) {
-    if (["high", "critical"].includes(utility.risk_level)) {
-      recommendedTreatmentSlugs.add("reverse-osmosis");
-      recommendedTreatmentSlugs.add("activated-carbon");
-    } else if (utility.risk_level === "moderate") {
-      recommendedTreatmentSlugs.add("activated-carbon");
-    }
   }
 
   const recommendedTreatments = treatmentMethods.filter((t) =>
@@ -444,7 +406,7 @@ export default async function UtilityPage({ params }: { params: Promise<{ slug: 
         : `/utilities/${utility.slug}`,
       description: healthViolations.length > 0
         ? `${healthViolations.length} health-based violation${healthViolations.length !== 1 ? "s" : ""} recorded in EPA SDWIS`
-        : "No health-based violations recorded in EPA SDWIS",
+        : "No health-based violations in the records shown",
       eventName: "related_question_click",
       eventParams: { question: "violations", utility: utility.slug },
     },
@@ -534,9 +496,7 @@ export default async function UtilityPage({ params }: { params: Promise<{ slug: 
   const utilityFaqs = [
     {
       question: `Is ${displayName} water safe to drink?`,
-      answer: openViolations > 0
-        ? `${displayName} currently has ${openViolations} open health-based violation${openViolations > 1 ? "s" : ""} recorded in EPA's federal database${openContaminantNames.length > 0 ? `, involving ${openContaminantNames.join(", ")}` : ""}. A health-based violation means a contaminant exceeded EPA's legal limit and the violation has not been formally resolved. Residents with concerns should review the full violation history and consider certified point-of-use filtration${recommendedTreatments.length > 0 ? ` — specifically ${recommendedTreatments.map(t => t.shortName).join(" or ")}` : ""}.`
-        : `${displayName} has no open health-based violations currently recorded in EPA's federal database. No active exceedances of legal contaminant limits are on record. Review the Consumer Confidence Report for annual test results and detected levels.`,
+      answer: recordSummary,
     },
     {
       question: `Does ${displayName} have PFAS contamination?`,
@@ -547,18 +507,12 @@ export default async function UtilityPage({ params }: { params: Promise<{ slug: 
         : `No PFAS records for ${displayName} have been located in the current EPA UCMR 5 dataset. This does not confirm absence of PFAS — utilities below the minimum size threshold may not have been required to test. Confirm with your utility's Consumer Confidence Report.`,
     },
     {
-      question: `What contaminants has ${displayName} violated limits for?`,
-      answer: detectedContaminantSlugs.size > 0
-        ? `${displayName} has health-based violations on record for: ${Array.from(detectedContaminantSlugs).join(", ")}. Health-based violations mean the EPA's legal limit (MCL) was exceeded. See the violation history on this page for dates, resolution status, and EPA source links.`
-        : utility.violations.length > 0
-        ? `${displayName} has ${utility.violations.length} violation record${utility.violations.length !== 1 ? "s" : ""} on file, primarily monitoring and reporting failures rather than exceedances of contaminant limits. Monitoring failures mean required test submissions were not filed — not necessarily that the water is unsafe.`
-        : `No violations of any kind are currently on record for ${displayName} in EPA's SDWIS database.`,
+      question: `What does the violation history for ${displayName} mean?`,
+      answer: "Health-based records can include treatment requirements or contaminant limits. Check the violation type, date and utility report for details.",
     },
     {
       question: `What water filter is recommended for ${displayName}?`,
-      answer: recommendedTreatments.length > 0
-        ? `Based on ${displayName}'s violation history and risk profile, the most relevant filtration options are: ${recommendedTreatments.map(t => `${t.shortName} (${t.solves.slice(0, 2).join(", ")})`).join("; ")}. Any filter used should be NSF/ANSI certified for the specific contaminants of concern. Replace filters on the manufacturer's schedule — an overdue filter may not perform as certified.`
-        : `${displayName} has no current open health violations. For general water quality improvement, an NSF/ANSI 42-certified activated carbon filter removes chlorine, taste, and odor. For broader protection, a certified reverse osmosis system reduces the widest range of contaminants.`,
+      answer: "A violation history alone cannot determine a suitable filter. Check current local guidance and test results for your specific water supply.",
     },
     {
       question: `Where can I find the official water quality report (Consumer Confidence Report) for ${displayName}?`,
@@ -608,7 +562,7 @@ export default async function UtilityPage({ params }: { params: Promise<{ slug: 
                 <Badge variant="ink" className="text-[10px] font-mono">{utility.pwsid}</Badge>
                 <Badge variant="ink" className="text-[10px]">{utility.state.abbreviation}</Badge>
                 {openViolations === 0 ? (
-                  <Badge variant="safe" className="text-[10px]">No open health violations</Badge>
+                  <span className="text-xs">No unresolved health-based violations in available records</span>
                 ) : (
                   <Badge variant="high" className="text-[10px]">{openViolations} open health violation(s)</Badge>
                 )}
@@ -722,9 +676,7 @@ export default async function UtilityPage({ params }: { params: Promise<{ slug: 
                 serving {utility.population_served.toLocaleString()} residents
                 {utility.city_served ? ` in ${utility.city_served}, ${utility.state.name}` : ` in ${utility.state.name}`}
                 {" "}(PWSID: {utility.pwsid}).
-                {openViolations > 0
-                  ? ` The system currently has ${openViolations} open health-based violation${openViolations !== 1 ? "s" : ""} recorded in the EPA federal database${openContaminantNames.length > 0 ? `, involving ${openContaminantNames.join(", ")}` : ""}.`
-                  : " No open health-based violations are recorded in the EPA federal database for this system."}
+                {" "}{recordSummary}
                 {pfasRecordCount > 0
                   ? ` EPA UCMR 5 monitoring returned ${pfasRecordCount} PFAS record${pfasRecordCount !== 1 ? "s" : ""} for this utility.`
                   : ""}
@@ -739,10 +691,6 @@ export default async function UtilityPage({ params }: { params: Promise<{ slug: 
               </div>
               <div className="p-5">
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold">Risk level</span>
-                    <span className={`text-sm font-semibold capitalize ${riskTextColors[utility.risk_level]}`}>{utility.risk_level}</span>
-                  </div>
                   <div className="flex flex-col gap-0.5">
                     <span className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold">Open violations</span>
                     <span className={`text-sm font-semibold ${openViolations > 0 ? "text-wur-warning" : "text-wur-safe"}`}>
@@ -822,13 +770,8 @@ export default async function UtilityPage({ params }: { params: Promise<{ slug: 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2">
                 {[
                   {
-                    label: "Risk Level",
-                    value: utility.risk_level.charAt(0).toUpperCase() + utility.risk_level.slice(1),
-                    color: riskTextColors[utility.risk_level],
-                  },
-                  {
                     label: "Open Health Violations",
-                    value: openViolations === 0 ? "None on record" : `${openViolations} active (${openContaminantNames.join(", ") || "contaminant unspecified"})`,
+                    value: openViolations === 0 ? "None in available records" : `${openViolations} without a resolution date`,
                     color: openViolations > 0 ? "text-wur-warning" : "text-wur-safe",
                   },
                   {
@@ -871,51 +814,10 @@ export default async function UtilityPage({ params }: { params: Promise<{ slug: 
               )}
             </section>
 
-            {/* Risk meter */}
             <section className="rounded-xl border border-border bg-card p-6">
-              <RiskMeter level={utility.risk_level as "safe" | "low" | "moderate" | "high" | "critical"} />
-              {/* Plain-language explanation of why this risk level was assigned */}
-              {openHealthViolations.length > 0 && (
-                <div className="mt-4 rounded-lg border border-wur-warning/30 bg-wur-warning/5 p-4">
-                  <p className="text-sm font-semibold text-foreground mb-1">
-                    Why {utility.risk_level}?
-                  </p>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    This utility has <strong className="text-wur-warning">{openHealthViolations.length} open health-based violation{openHealthViolations.length > 1 ? "s" : ""}</strong> recorded by the EPA
-                    {openContaminantNames.length > 0 && (
-                      <> involving <strong className="text-foreground">{openContaminantNames.join(", ")}</strong></>
-                    )}.
-                    {" "}These are cases where a contaminant exceeded the EPA's legal limit and has not yet been formally resolved in the federal database.
-                    {" "}Contact the utility directly or review their latest Consumer Confidence Report for current status.
-                  </p>
-                </div>
-              )}
-              {utility.risk_level === "safe" && openViolations === 0 && (
-                <div className="mt-4 rounded-lg border border-wur-safe-border bg-wur-safe-bg p-4">
-                  <p className="text-sm text-wur-safe leading-relaxed">
-                    <strong>No open health violations</strong> on record. This utility has no active EPA violations involving contaminants exceeding legal limits. Always verify with your utility's Consumer Confidence Report for annual test results.
-                  </p>
-                </div>
-              )}
-              {showHistoricalNote && (
-                <div className="mt-4 flex items-start gap-2 bg-muted/30 rounded-lg p-3 border border-border">
-                  <Clock className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    <strong className="text-foreground">All health-based violations are resolved.</strong>{" "}
-                    This rating reflects historical violations that have since been corrected by the utility.
-                    Current water quality may differ — check the{" "}
-                    <a
-                      href={`https://echo.epa.gov/detailed-facility-report?fid=${utility.pwsid}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-wur-teal hover:underline"
-                    >
-                      EPA ECHO report
-                    </a>{" "}
-                    for the latest test results.
-                  </p>
-                </div>
-              )}
+              <h2 className="font-semibold mb-2">How to read these records</h2>
+              <p>{recordSummary}</p>
+              <p className="mt-2">An open record means that our copy lacks a resolution date. Ask your provider about the status of older findings.</p>
             </section>
 
             {/* Key facts */}
@@ -1039,7 +941,7 @@ export default async function UtilityPage({ params }: { params: Promise<{ slug: 
                   )}
                 </div>
                 <p className="text-sm text-muted-foreground mb-5">
-                  Sourced from EPA SDWIS. <span className="text-wur-warning font-medium">Health-based</span> violations mean a contaminant exceeded the legal limit. <span className="font-medium text-foreground">Monitoring/Reporting</span> violations mean required test results were not submitted to EPA — not necessarily that the water is unsafe.
+                  Source: EPA SDWIS. Health-based violations include treatment technique and contaminant limit violations. Monitoring and reporting records describe testing or reporting requirements.
                 </p>
                 <div className="space-y-2">
                   {namedOrHealthViolations.map((v, i) => {
@@ -1179,11 +1081,11 @@ export default async function UtilityPage({ params }: { params: Promise<{ slug: 
             )}
 
             {/* Treatment Recommendations */}
-            {recommendedTreatments.length > 0 && !(showHistoricalNote && detectedContaminantSlugs.size === 0) && (
+            {recommendedTreatments.length > 0 && (
               <section id="treatment">
                 <h2 className="font-display text-2xl text-foreground mb-2">Filtration Recommendations</h2>
                 <p className="text-sm text-muted-foreground mb-5">
-                  Based on {detectedContaminantSlugs.size > 0 ? "contaminants found in health-based violations" : "the overall risk level"}, these treatment methods are most relevant for residents.
+                  These are general references. Check current utility guidance before choosing treatment.
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {recommendedTreatments.map((method) => (
@@ -1238,13 +1140,6 @@ export default async function UtilityPage({ params }: { params: Promise<{ slug: 
                           </p>
                         </div>
                       </div>
-                      <span className={`text-[10px] font-semibold capitalize px-2 py-0.5 rounded-full border shrink-0 ml-3 ${
-                        u.risk_level === "safe" ? "text-wur-safe bg-wur-safe-bg border-wur-safe-border" :
-                        u.risk_level === "low" ? "text-emerald-700 bg-emerald-50 border-emerald-200" :
-                        u.risk_level === "moderate" ? "text-wur-caution bg-wur-caution-bg border-wur-caution-border" :
-                        u.risk_level === "high" ? "text-wur-warning bg-wur-warning-bg border-wur-warning-border" :
-                        "text-wur-danger bg-wur-danger-bg border-wur-danger-border"
-                      }`}>{u.risk_level}</span>
                     </Link>
                   ))}
                 </div>
@@ -1417,7 +1312,6 @@ export default async function UtilityPage({ params }: { params: Promise<{ slug: 
                   {[
                     { label: "PWSID", value: utility.pwsid, mono: true },
                     { label: "State", value: utility.state.name, mono: false },
-                    { label: "Risk Level", value: utility.risk_level, mono: false, color: riskTextColors[utility.risk_level] },
                     { label: "Population Served", value: utility.population_served.toLocaleString(), mono: true },
                     { label: "Open Health Violations", value: String(openViolations), mono: true, color: openViolations > 0 ? "text-wur-danger" : "text-wur-safe" },
                   ].map(({ label, value, mono, color }) => (
@@ -1459,13 +1353,6 @@ export default async function UtilityPage({ params }: { params: Promise<{ slug: 
                     {nearbyUtilities.map((u) => (
                       <Link key={u.slug} href={`/utilities/${u.slug}`} className="flex items-center justify-between py-1 group">
                         <span className="text-xs text-muted-foreground group-hover:text-primary transition-colors truncate pr-2">{normalizeName(u.name)}</span>
-                        <span className={`text-[10px] font-semibold capitalize shrink-0 px-1.5 py-0.5 rounded-full border ${
-                          u.risk_level === "safe" ? "text-wur-safe bg-wur-safe-bg border-wur-safe-border" :
-                          u.risk_level === "low" ? "text-emerald-700 bg-emerald-50 border-emerald-200" :
-                          u.risk_level === "moderate" ? "text-wur-caution bg-wur-caution-bg border-wur-caution-border" :
-                          u.risk_level === "high" ? "text-wur-warning bg-wur-warning-bg border-wur-warning-border" :
-                          "text-wur-danger bg-wur-danger-bg border-wur-danger-border"
-                        }`}>{u.risk_level}</span>
                       </Link>
                     ))}
                     <Link href={`/states/${utility.state.slug}`} className="text-xs text-wur-teal hover:underline mt-1 block">
