@@ -403,6 +403,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
 
   const sources = [
     { label: "EPA SDWIS — Violation & Compliance Data", url: "https://enviro.epa.gov/envirofacts/sdwis/search", note: "Federal drinking water database" },
+    { label: "EPA UCMR 5 monitoring results", url: "https://www.epa.gov/dwucmr/occurrence-data-unregulated-contaminant-monitoring-rule" },
     { label: "EPA ECHO — Facility Reports", url: `https://echo.epa.gov/` },
   ];
 
@@ -643,7 +644,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
               <FaqSection faqs={faqs} title={`${cityName} Water FAQs`} />
             </section>
             <RelatedPages pages={relatedPages} title="Related Pages" />
-            <SourcesBlock sources={sources} lastUpdated={new Date().toISOString().split("T")[0]} />
+            <SourcesBlock sources={sources} />
           </div>
 
           {/* Sidebar */}
@@ -658,7 +659,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
                     { label: "State", value: stateInfo.name },
                     { label: "Utilities", value: String(utilities.length), mono: true },
                     { label: "Population Served", value: totalPop.toLocaleString(), mono: true },
-                    { label: "Open Health Violations", value: String(openViolations.length), mono: true, color: openViolations.length > 0 ? "text-wur-danger font-semibold" : "text-wur-safe font-semibold" },
+                    { label: "Health records without a resolution date", value: String(openViolations.length), mono: true, color: openViolations.length > 0 ? "text-wur-danger font-semibold" : "text-wur-safe font-semibold" },
                   ].map(({ label, value, mono, color }) => (
                     <div key={label} className="flex items-start justify-between">
                       <span className="text-xs text-muted-foreground">{label}</span>
