@@ -1,3 +1,4 @@
+import sourceCounts from "@/lib/data/ucmr5-state-counts-2026-12.json";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -50,8 +51,7 @@ export async function generateMetadata({
   if (!data) return {};
 
   const { state, summary } = data;
-  const currentYear = new Date().getFullYear();
-  const title = `PFAS in ${state.name} Drinking Water: ${currentYear} Data & Statistics`;
+  const title = `PFAS in ${state.name} Drinking Water: EPA Monitoring Results, 2023–2025`;
   const description =
     `EPA monitoring data shows ${summary.utilities_with_any_detection.toLocaleString()} ` +
     `utilities in ${state.name} with PFAS detections, including ` +
@@ -130,11 +130,7 @@ export default async function StatePfasPage({
       }
     }
   }
-  const today = new Date().toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+  const coverage = sourceCounts[state.code as keyof typeof sourceCounts];
 
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
@@ -153,7 +149,7 @@ export default async function StatePfasPage({
     description:
       `EPA UCMR 5 PFAS monitoring records for ${summary.total_utilities_tested} public water ` +
       `utilities in ${state.name}. Includes ${summary.total_records.toLocaleString()} records ` +
-      `covering 29 PFAS compounds sampled between ${fmtYear(summary.earliest_sample_date)} and ` +
+      `from the 29-compound monitoring program, sampled between ${fmtYear(summary.earliest_sample_date)} and ` +
       `${fmtYear(summary.latest_sample_date)}.`,
     url: pageUrl,
     identifier: `waterutilityreport-pfas-${state.slug}`,
@@ -227,9 +223,7 @@ export default async function StatePfasPage({
                 No qualifying official PFAS records located for {state.name}
               </p>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                EPA UCMR 5 sampling for {state.name} water systems is incomplete or
-                unreported in the current dataset. This does not establish that PFAS are absent
-                — it means no qualifying record was found in the datasets this page uses.
+                No qualifying records appear in this site’s detailed tables for {state.name}. Consult the EPA occurrence file for the full monitoring results.
               </p>
               <div className="mt-3 flex gap-4 text-xs">
                 <a
@@ -299,7 +293,7 @@ export default async function StatePfasPage({
 
           {/* Last updated badge */}
           <span className="inline-flex items-center text-xs font-mono bg-white/10 text-white/70 px-3 py-1 rounded-full">
-            Last updated: {today}
+            EPA monitoring cycle: 2023–2025
           </span>
         </div>
       </section>
@@ -326,7 +320,11 @@ export default async function StatePfasPage({
 
       {/* ── MAIN CONTENT ── */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        {/* Intro paragraph */}
+        {coverage && <section className="mb-6 max-w-3xl" aria-labelledby="epa-coverage">
+          <h2 id="epa-coverage" className="text-xl font-semibold">How many water systems did EPA monitor in {state.name}?</h2>
+          <p className="mt-2 text-sm leading-relaxed">EPA’s UCMR 5 occurrence file contains {fmt(coverage.results)} PFAS test results from {fmt(coverage.systems)} water systems under the {state.code} reporting code. Of those results, {fmt(coverage.belowReportingLimit)} were below the reporting limit. {fmt(coverage.systemsWithNumericResults)} systems had at least one numeric result.</p>
+          <p className="mt-2 text-sm">The utility tables below cover {fmt(summary.total_utilities_tested)} systems with records available on this site. Each EPA result represents one compound measured in one sample. <a className="underline" href="https://www.epa.gov/dwucmr/occurrence-data-unregulated-contaminant-monitoring-rule">EPA occurrence file</a>, checked December 20, 2026.</p>
+        </section>}
         <p className="text-sm text-muted-foreground leading-relaxed max-w-3xl mb-10">
           Under the EPA&apos;s Fifth Unregulated Contaminant Monitoring Rule (UCMR 5), public
           water systems are required to test for 29 PFAS compounds between 2023 and 2025. This
@@ -504,7 +502,7 @@ export default async function StatePfasPage({
                     );
                   })}
                   <p className="text-[11px] text-muted-foreground pt-1">
-                    Detections / total records per analyte. All 29 UCMR 5 analytes shown where
+                    Detections / records in this site’s database per analyte. Up to eight analytes shown where
                     records exist for {state.name}.
                   </p>
                 </div>
@@ -539,7 +537,7 @@ export default async function StatePfasPage({
                         {ns.name}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {ns.utilities_tested.toLocaleString()} utilities tested
+                        {ns.utilities_tested.toLocaleString()} utilities in site records
                         {ns.utilities_above_any_mcl > 0 && (
                           <>
                             {" "}·{" "}
@@ -568,7 +566,7 @@ export default async function StatePfasPage({
               <div className="flex items-start gap-2.5">
                 <Info className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" />
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Detection levels represent results from EPA-required compliance monitoring at
+                  Detection levels represent results from EPA occurrence monitoring at
                   the time of sampling. They are not a real-time indicator of current water
                   quality. Utilities may have taken corrective action or installed treatment after
                   sampling. For current information about your water, contact your utility or
@@ -587,7 +585,7 @@ export default async function StatePfasPage({
               <div className="space-y-3">
                 {[
                   {
-                    label: "Utilities tested",
+                    label: "Utilities in site records",
                     value: fmt(summary.total_utilities_tested),
                     sub: null,
                   },
