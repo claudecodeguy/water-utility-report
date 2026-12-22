@@ -52,11 +52,10 @@ export async function generateMetadata({
 
   const { state, summary } = data;
   const title = `PFAS in ${state.name} Drinking Water: EPA Monitoring Results, 2023–2025`;
-  const description =
-    `EPA monitoring data shows ${summary.utilities_with_any_detection.toLocaleString()} ` +
-    `utilities in ${state.name} with PFAS detections, including ` +
-    `${summary.utilities_above_pfoa_mcl.toLocaleString()} above the federal PFOA Maximum ` +
-    `Contaminant Level of 4 ng/L. Data from EPA UCMR 5 (2023–2025).`;
+  const coverage = sourceCounts[state.code as keyof typeof sourceCounts];
+  const description = coverage
+    ? `EPA UCMR 5 recorded ${fmt(coverage.results)} PFAS test results across ${fmt(coverage.systems)} water systems in ${state.name} during 2023–2025. Explore sampling coverage and utility records.`
+    : `Explore available EPA UCMR 5 PFAS monitoring records for ${state.name} and check the source file for sampling coverage.`;
   const url = `${BASE}/data/pfas/${state.slug}`;
 
   return {
@@ -220,10 +219,10 @@ export default async function StatePfasPage({
             <Info className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
             <div>
               <p className="text-sm font-semibold text-foreground mb-1">
-                No qualifying official PFAS records located for {state.name}
+                Detailed utility records unavailable for {state.name}
               </p>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                No qualifying records appear in this site’s detailed tables for {state.name}. Consult the EPA occurrence file for the full monitoring results.
+                {coverage && <>EPA lists {fmt(coverage.results)} PFAS test results across {fmt(coverage.systems)} water systems under the {state.code} reporting code. </>}The detailed tables on this site currently contain no qualifying rows for {state.name}. See the EPA occurrence file for the federal records.
               </p>
               <div className="mt-3 flex gap-4 text-xs">
                 <a
