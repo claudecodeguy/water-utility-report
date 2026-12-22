@@ -9,24 +9,28 @@ import KindWaterProductCard from "@/components/kind-water-product-card";
 
 interface Props {
   context: KindRecommendationContext;
+  mode?: "guide" | "products" | "both";
 }
 
-export default function KindWaterRecommendations({ context }: Props) {
+export default function KindWaterRecommendations({
+  context,
+  mode = "both",
+}: Props) {
   const recommendations = getKindRecommendations(
     context,
     KIND_WATER_AFFILIATE_ENABLED,
   );
   const guide =
-    context.pageType === "utility-report" ? (
+    context.pageType === "utility-report" && mode !== "products" ? (
       <>
         <ZipOutcome outcome="utility" />
         <WaterNextStep
           key={context.pageIdentifier}
-          categories={recommendations.map((item) => item.product.category)}
+          hasProducts={recommendations.length > 0}
         />
       </>
     ) : null;
-  if (!recommendations.length) return guide;
+  if (mode === "guide" || !recommendations.length) return guide;
 
   return (
     <>
@@ -34,19 +38,18 @@ export default function KindWaterRecommendations({ context }: Props) {
       <section
         id="kind-recommendations"
         aria-labelledby="kind-recommendations-heading"
-        className="space-y-4"
+        className="scroll-mt-24 space-y-4"
       >
         <div>
           <h2
             id="kind-recommendations-heading"
             className="mb-2 font-display text-2xl text-foreground"
           >
-            Products to research
+            Water filters to compare
           </h2>
           <p className="text-sm leading-relaxed text-muted-foreground">
-            These options relate to the utility records above. A detection alone
-            does not establish a need for treatment at your tap. Check each
-            model’s certification for the specific substance before buying.
+            Check each model’s certification for the specific substance you want
+            to reduce. We may earn a commission if you buy through these links.
           </p>
         </div>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -57,11 +60,6 @@ export default function KindWaterRecommendations({ context }: Props) {
             />
           ))}
         </div>
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          Affiliate disclosure: Water Utility Report may earn a commission if
-          you purchase through these links. This does not affect the
-          water-quality data or the treatment matching shown on this page.
-        </p>
       </section>
     </>
   );

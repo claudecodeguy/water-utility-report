@@ -655,6 +655,16 @@ export default async function UtilityPage({ params }: { params: Promise<{ slug: 
           {/* Main */}
           <div className="lg:col-span-2 space-y-10">
 
+            <KindWaterRecommendations
+              mode="guide"
+              context={{
+                pageType: "utility-report",
+                pageIdentifier: utility.slug,
+                detections: kindDetections,
+                pfasDetected: pfasDetection !== null,
+              }}
+            />
+
             {/* ── ORIENTATION (PageIntroBox) ── */}
             <PageIntroBox
               summary={`This page shows official EPA compliance records for ${displayName}, including PFAS monitoring data, violation history, contaminant test results, treatment options, and certified testing lab links for ${utility.state.name}.`}
@@ -916,6 +926,7 @@ export default async function UtilityPage({ params }: { params: Promise<{ slug: 
             </section>
 
             <KindWaterRecommendations
+              mode="products"
               context={{
                 pageType: "utility-report",
                 pageIdentifier: utility.slug,

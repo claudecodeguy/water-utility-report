@@ -71,7 +71,7 @@ export default function KindWaterProductCard({ recommendation }: Props) {
   return (
     <article
       ref={cardRef}
-      className="overflow-hidden rounded-xl border border-border bg-card"
+      className="flex flex-col overflow-hidden rounded-xl border border-border bg-card"
     >
       <div className="aspect-square max-h-64 bg-white sm:aspect-[4/3]">
         <Image
@@ -85,9 +85,9 @@ export default function KindWaterProductCard({ recommendation }: Props) {
           className="h-full w-full object-contain p-5"
         />
       </div>
-      <div className="flex h-full flex-col border-t border-border p-5">
+      <div className="flex flex-1 flex-col border-t border-border p-5">
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <span className="rounded-full border border-wur-teal/20 bg-wur-teal/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-wur-teal">
+          <span className="rounded-full border border-wur-teal/20 bg-wur-teal/5 px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-wur-teal">
             Relevant to this report
           </span>
           <span className="font-mono text-[10px] text-muted-foreground">{product.model}</span>
@@ -97,13 +97,13 @@ export default function KindWaterProductCard({ recommendation }: Props) {
         </h3>
         <div className="mb-4">
           <p className="mb-2 text-xs font-medium text-muted-foreground">
-            Report context
+            Why this appears
           </p>
           <ul className="flex flex-wrap gap-1.5">
             {triggers.map((trigger) => (
               <li
                 key={trigger}
-                className="rounded-full border border-border bg-muted/30 px-2.5 py-1 text-[11px] text-muted-foreground"
+                className="rounded-full border border-border bg-muted/30 px-2.5 py-1 text-sm text-muted-foreground"
               >
                 {trigger}
               </li>
@@ -118,7 +118,7 @@ export default function KindWaterProductCard({ recommendation }: Props) {
           eventParams={{ ...eventParams, destination: "kindwater" }}
           className="mb-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-wur-teal px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-wur-teal/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          View system on Kind Water
+          Check price at Kind Water
           <ExternalLink className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
         </TrackedAnchor>
         <ul className="mb-5 space-y-2">
