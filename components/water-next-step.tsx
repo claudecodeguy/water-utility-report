@@ -1,131 +1,105 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import { FlaskConical, ListFilter, ChevronRight } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
-import type { KindProductCategory } from "@/lib/affiliate/kind/kind-products";
 
 export default function WaterNextStep({
-  categories,
+  hasProducts,
 }: {
-  categories: KindProductCategory[];
+  hasProducts: boolean;
 }) {
-  const [goal, setGoal] = useState("");
-  const [home, setHome] = useState("");
-  const [answer, setAnswer] = useState(false);
   const root = useRef<HTMLElement>(null);
-  const result = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = root.current;
     if (!el || !window.IntersectionObserver) return;
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) {
-        trackEvent("water_guide_view");
+        trackEvent("water_guide_view", {
+          version: "direct_v2",
+          has_products: hasProducts,
+        });
         observer.disconnect();
       }
     });
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
-  const match =
-    home !== "well" &&
-    ((goal === "tap" && categories.includes("drinking-water")) ||
-      (goal === "house" && home === "owner" && categories.includes("city")));
-  const link = match ? "#kind-recommendations" : "/labs";
-  const controls =
-    "mt-2 w-full rounded-lg border border-slate-300 bg-white p-3 text-base text-slate-900";
+  }, [hasProducts]);
+
+  const actions = [
+    {
+      label: "Test my tap water",
+      detail: "Find a certified lab and see what testing costs.",
+      href: "/labs",
+      key: "labs",
+      Icon: FlaskConical,
+    },
+    {
+      label: hasProducts ? "See filter options" : "Compare water filters",
+      detail: hasProducts
+        ? "See models related to this report and check prices."
+        : "Learn what different filters can reduce and what to check before buying.",
+      href: hasProducts ? "#kind-recommendations" : "/treatment",
+      key: hasProducts ? "products" : "guide",
+      Icon: ListFilter,
+    },
+  ];
   return (
     <section
+      id="home-water"
+      aria-labelledby="home-water-title"
       ref={root}
-      className="rounded-2xl border border-teal-200 bg-teal-50 p-5 text-slate-900"
+      className="scroll-mt-24 rounded-2xl border border-teal-200 bg-teal-50 p-5 sm:p-6"
     >
-      <h2 className="font-display text-2xl">
-        What’s the next step for your home?
-      </h2>
-      <p className="mt-2">
-        This report covers a public water system. Your tap can differ.
-      </p>
-      <form
-        className="mt-4 space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setAnswer(true);
-          trackEvent("water_guide_complete", {
-            path: match ? "products" : "labs",
-          });
-          requestAnimationFrame(() => result.current?.focus());
-        }}
+      <h2
+        id="home-water-title"
+        className="font-display text-2xl leading-tight text-slate-950"
       >
-        <label className="block font-medium">
-          Water source and housing
-          <select
-            className={controls}
-            required
-            value={home}
-            onChange={(e) => {
-              setHome(e.target.value);
-              setAnswer(false);
-            }}
-          >
-            <option value="">Choose your situation</option>
-            <option value="owner">Public water, I own</option>
-            <option value="rent">Public water, I rent</option>
-            <option value="well">Private well or unsure</option>
-          </select>
-        </label>
-        <label className="block font-medium">
-          What do you want to do?
-          <select
-            required
-            className={controls}
-            value={goal}
-            onChange={(e) => {
-              setGoal(e.target.value);
-              setAnswer(false);
-            }}
-          >
-            <option value="">Choose a goal</option>
-            <option value="test">Test my tap water</option>
-            <option value="tap">Compare drinking water filters</option>
-            <option value="house">Explore whole-home treatment</option>
-          </select>
-        </label>
-        <button
-          type="submit"
-          className="rounded-lg bg-teal-800 px-5 py-3 font-semibold text-white"
-        >
-          Show my next step
-        </button>
-      </form>
-      {answer && (
-        <div
-          tabIndex={-1}
-          ref={result}
-          className="mt-4 rounded-xl bg-white p-4"
-          role="status"
-        >
-          <p>
-            {home === "well"
-              ? "Confirm your water source first. A public utility report cannot describe a private well. "
-              : home === "rent"
-                ? "Check with your landlord before changing plumbing. "
-                : ""}
-            {match
-              ? "Confirm what you need to reduce and compare the exact model’s certified claims, installation requirements and replacement costs. We may earn a commission from product links."
-              : goal === "test"
-                ? "Ask a certified laboratory which tests and sampling instructions fit your concern."
-                : "We can’t match a product to this situation from this report alone. Start by identifying what is present at your tap."}
-          </p>
+        Testing your water or choosing a filter?
+      </h2>
+      <p className="mt-2 text-base text-slate-700">
+        This report covers the public water system. A tap test tells you what’s
+        in your own sample.
+      </p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        {actions.map(({ key, href, Icon, label, detail }) => (
           <a
-            className="mt-3 inline-block font-semibold text-teal-800 underline"
-            href={link}
+            key={key}
+            href={href}
             onClick={() =>
               trackEvent("water_guide_action", {
-                path: match ? "products" : "labs",
+                path: key,
+                version: "direct_v2",
+                has_products: hasProducts,
               })
             }
+            className="group flex items-start gap-3 rounded-xl border border-teal-200 bg-white p-4 shadow-sm transition hover:border-teal-700 focus-visible:outline-2 focus-visible:outline-teal-800"
           >
-            {match ? "Review product options" : "Find a certified lab"}
+            <Icon
+              aria-hidden="true"
+              size={22}
+              className="mt-0.5 shrink-0 text-teal-800"
+            />
+            <span className="grow">
+              <strong className="block text-base text-teal-900 group-hover:underline">
+                {label}
+              </strong>
+              <span className="mt-1 block text-sm leading-5 text-slate-700">
+                {detail}
+              </span>
+            </span>
+            <ChevronRight
+              aria-hidden="true"
+              className="mt-1 shrink-0 text-teal-800"
+              size={18}
+            />
           </a>
-        </div>
+        ))}
+      </div>
+      {hasProducts && (
+        <p className="mt-3 text-sm text-slate-700">
+          We may earn a commission on filter purchases. A detection alone
+          doesn’t mean you need a filter.
+        </p>
       )}
     </section>
   );

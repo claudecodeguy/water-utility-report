@@ -1,3 +1,5 @@
+import FilterExamples from "@/components/filter-examples";
+import { KIND_WATER_AFFILIATE_ENABLED, KIND_PRODUCTS, isValidKindAffiliateUrl } from "@/lib/affiliate/kind/kind-products";
 import Link from "next/link";
 import { Wrench, ArrowRight } from "lucide-react";
 import treatmentMethods from "@/lib/content/treatments";
@@ -29,6 +31,11 @@ export default function TreatmentIndexPage() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        {KIND_WATER_AFFILIATE_ENABLED && (
+          <FilterExamples products={KIND_PRODUCTS.filter(p =>
+            p.enabled && ["pro-ro", "e-1000"].includes(p.key) && isValidKindAffiliateUrl(p)
+          )} />
+        )}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {treatmentMethods.map((method) => (
             <Link
